@@ -1682,13 +1682,13 @@ export default async function ReceiptDetailsPage({
             </div>
 
             {/* Top Right: Smiley Doodle + Receipt No. Box */}
-            <div className="flex flex-col items-end gap-2 w-full md:w-[220px] shrink-0 self-stretch md:self-auto">
+            <div className="flex flex-col items-end gap-2 w-full md:w-auto shrink-0 self-stretch md:self-auto">
               <div className="hidden sm:flex items-center gap-2 pr-2">
                 <SmileyDoodle />
                 <DoodleStarLoop />
               </div>
               <div className="w-full sm:w-auto rounded-xl border border-[#25163E] bg-white p-3 text-left shadow-sm">
-                <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 text-xs">
+                <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 text-xs whitespace-nowrap">
                   <span className="font-black text-[#25163E]">Receipt No.</span>
                   <span className="font-black text-[#25163E]">: <strong className="font-extrabold">{receipt.receiptNumber}</strong></span>
                   <span className="mt-1 font-black text-[#25163E]">Receipt Date</span>
@@ -1773,7 +1773,6 @@ export default async function ReceiptDetailsPage({
                   <span>
                     {item.title}
                     {item.detail ? ` - ${item.detail}` : ""}
-                    {item.gstApplicable ? ` (${item.gstRate && Number(item.gstRate) > 0 ? `${Number(item.gstRate)}% ` : "18% "}GST inclusive)` : ""}
                   </span>
                   <span className="font-bold">{formatCurrency(Number(item.totalAmount))}</span>
                 </div>
@@ -1784,7 +1783,6 @@ export default async function ReceiptDetailsPage({
                   {receipt.payment.invoice
                     ? `Payment against ${receipt.payment.invoice.invoiceNumber}`
                     : feeCategoryLabels[receipt.payment.category] ?? receipt.payment.category}
-                  {receipt.payment.gstApplicable ? ` (${receipt.payment.gstRate && Number(receipt.payment.gstRate) > 0 ? `${Number(receipt.payment.gstRate)}% ` : "18% "}GST inclusive)` : ""}
                 </span>
                 <span className="font-bold">{formatCurrency(feeAmountOnReceipt)}</span>
               </div>
@@ -1813,23 +1811,6 @@ export default async function ReceiptDetailsPage({
               <div className="grid grid-cols-[1fr_auto] border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800">
                 <span>{receipt.status === "ISSUED" ? "Balance Pending After This Payment" : "Restored Invoice Balance"}</span>
                 <span className="font-black text-amber-900">{formatCurrency(paymentPendingAmount)}</span>
-              </div>
-            ) : null}
-
-            {receipt.payment.gstApplicable ? (
-              <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2">
-                <p className="text-[10px] font-black uppercase tracking-[0.08em] text-emerald-800">
-                  GST included wherever applicable
-                </p>
-                {Number(receipt.payment.cgstAmount) + Number(receipt.payment.sgstAmount) > 0 ? (
-                  <p className="mt-0.5 text-[11px] font-black text-emerald-950">
-                    Tax Breakdown: CGST: {formatCurrency(Number(receipt.payment.cgstAmount))} • SGST: {formatCurrency(Number(receipt.payment.sgstAmount))} (Total GST: {formatCurrency(Number(receipt.payment.cgstAmount) + Number(receipt.payment.sgstAmount))})
-                  </p>
-                ) : null}
-                <p className="mt-0.5 text-[10px] font-semibold leading-4 text-emerald-700">
-                  The amounts above are the final parent-facing amounts.
-                  Statutory tax values remain recorded internally for accounts and CA reports.
-                </p>
               </div>
             ) : null}
           </section>

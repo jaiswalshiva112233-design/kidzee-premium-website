@@ -267,12 +267,12 @@ async function pdfBuffer(
   doc.moveTo(371.5, 51).quadraticCurveTo(375, 54.5, 378.5, 51).lineWidth(1.2).strokeColor("#E11D48").stroke();
   doc.restore();
 
-  doc.roundedRect(390, 32, 170, 46, 7).lineWidth(1).strokeColor(boxBorder).stroke();
+  doc.roundedRect(380, 32, 180, 46, 7).lineWidth(1).strokeColor(boxBorder).stroke();
   doc.fontSize(8.5).fillColor(purpleDark).font("Helvetica-Bold")
-     .text("Receipt No. :", 396, 41)
-     .font("Helvetica").text(receipt.receiptNumber, 460, 41)
-     .font("Helvetica-Bold").text("Receipt Date :", 396, 57)
-     .font("Helvetica").text((receipt.payment?.paymentDate || receipt.issuedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }), 460, 57);
+     .text("Receipt No. :", 386, 41, { lineBreak: false })
+     .font("Helvetica").text(receipt.receiptNumber, 452, 41, { lineBreak: false })
+     .font("Helvetica-Bold").text("Receipt Date :", 386, 57, { lineBreak: false })
+     .font("Helvetica").text((receipt.payment?.paymentDate || receipt.issuedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }), 452, 57, { lineBreak: false });
 
   // 4. Center Kidzee Header - mathematically centered horizontally on page
   const logoBoxWidth = 140;
@@ -390,18 +390,18 @@ async function pdfBuffer(
 
   if (invoiceItems.length > 0) {
     for (const item of invoiceItems.slice(0, 4)) {
-      const gstText = item.gstApplicable
-        ? ` (${item.gstRate && Number(item.gstRate) > 0 ? `${Number(item.gstRate)}% ` : "18% "}GST inclusive)`
-        : "";
+      const gstText = "";
+        // gst inclusive text removed
+        // gst inclusive text removed
       breakdownRows.push({
         title: `${item.title}${gstText}`,
         amount: money(item.totalAmount),
       });
     }
   } else {
-    const gstText = receipt.payment.gstApplicable
-      ? ` (${receipt.payment.gstRate && Number(receipt.payment.gstRate) > 0 ? `${Number(receipt.payment.gstRate)}% ` : "18% "}GST inclusive)`
-      : "";
+    const gstText = "";
+      // gst inclusive text removed
+      // gst inclusive text removed
     breakdownRows.push({
       title: `Fee Payment (${className})${gstText}`,
       amount: money(receipt.payment.amountBeforeTax || totalAmount),
@@ -429,7 +429,7 @@ async function pdfBuffer(
   const rowHeight = 12;
   const headerHeight = 18;
   const totalRowHeight = 14;
-  const noteHeight = 12;
+  const noteHeight = 0;
   const feeHeight = Math.max(headerHeight + breakdownRows.length * rowHeight + totalRowHeight + noteHeight + 6, 76);
 
   doc.roundedRect(36, feeTop, 523, feeHeight, 6).lineWidth(0.6).strokeColor("#D0C6D8").stroke();
@@ -453,12 +453,12 @@ async function pdfBuffer(
      .text("Total Payable", 46, totalY)
      .text(money(totalAmount), 480, totalY, { align: "right", width: 65 });
 
-  const gstNoticeText =
-    Number(receipt.payment.cgstAmount) + Number(receipt.payment.sgstAmount) > 0
-      ? `Inclusive of GST (CGST: ${money(receipt.payment.cgstAmount)} + SGST: ${money(receipt.payment.sgstAmount)}). Final parent-facing amounts.`
-      : "Inclusive of GST wherever applicable. The amounts above are the final parent-facing amounts.";
-  doc.fontSize(6.5).font("Helvetica-Oblique").fillColor("#6A5D75")
-     .text(gstNoticeText, 46, totalY + 12);
+  // Tax breakup notice removed per user request
+
+
+
+
+
 
   // 8. Total Amount Received Bar
   const totTop = feeTop + feeHeight + 8;

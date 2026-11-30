@@ -1351,7 +1351,9 @@ export default function CollectFeeForm({
           ].includes(
             invoice.category,
           ),
-      );
+      ) ??
+      student?.openInvoices?.[0] ??
+      null;
 
     if (matchingInvoice) {
       setFormData(
