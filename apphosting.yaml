@@ -136,3 +136,13 @@ env:
   - variable: GOOGLE_ADS_SNAPSHOT_SECRET
     secret: GOOGLE_ADS_SNAPSHOT_SECRET
     availability: [RUNTIME]
+
+  - variable: GMAIL_SMTP_USER
+    value: kidzeepreschoolsector12@gmail.com
+    availability: [RUNTIME]
+  - variable: LEAD_ALERT_EMAIL
+    value: kidzeepreschoolsector12@gmail.com
+    availability: [RUNTIME]
+  - variable: GMAIL_SMTP_APP_PASSWORD
+    secret: GMAIL_SMTP_APP_PASSWORD
+    availability: [RUNTIME]

@@ -3,6 +3,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { createAdminNotification } from "@/lib/admin/notifications";
+import { sendLeadAlertEmail } from "@/lib/email/leadAlert";
 import { classifyWebsiteRequest } from "@/lib/marketing/internalTraffic";
 import {
   enqueueLeadConversions,
@@ -1207,6 +1208,25 @@ export async function POST(request: NextRequest) {
 
     if (result.enquiryId) {
       after(async () => {
+        if (result.created && requestClassification.trafficClass === "GENUINE") {
+          try {
+            await sendLeadAlertEmail({
+              enquiryId: result.enquiryId,
+              enquiryNumber: result.enquiryNumber,
+              parentName,
+              phone: phone.stored,
+              childName,
+              childAge,
+              programme: programmeValue || null,
+              enquiryType: enquiryTypeValue,
+              source: result.source,
+              preferredVisitDate,
+              message,
+            });
+          } catch (emailError) {
+            logServerError("Website lead alert email failed.", emailError);
+          }
+        }
         try {
           await processAdmissionConversionQueue({
             enquiryId: result.enquiryId,
