@@ -307,7 +307,8 @@ try {
     await map.waitFor();
     assert.match(await map.getAttribute('src'), /^https:\/\/www\.google\.com\/maps(?:\/embed|\?)/);
     assert.equal(await page.locator('#centre-location a[href^="http"]').count(), 2);
-    assert.equal(await page.locator('#offer-terms').innerText(), 'Terms and conditions apply.');
+    assert.match(await page.locator('#offer-terms').innerText(), /December 2026 for a January start/);
+    assert.match(await page.locator('#offer-terms').innerText(), /do not apply to daycare/);
     assert.doesNotMatch(await page.locator('main').textContent(), /instal+ment/i);
     await context.close();
     await mediaBrowser.close();
