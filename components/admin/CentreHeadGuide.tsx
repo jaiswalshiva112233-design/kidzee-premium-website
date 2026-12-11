@@ -377,8 +377,8 @@ const GUIDE_WORKFLOWS: GuideWorkflow[] = [
       },
       {
         title: "Reassign Classroom Floor",
-        detail: "Notify the co-teacher or assign a floating caregiver to ensure the 1:8 student-teacher ratio is maintained.",
-        detailHi: "Co-teacher ko notify karein taaki 1:8 ratio maintain rahe.",
+        detail: "Arrange supervising adult cover: one adult per 8 children in Playgroup, and one adult per 10 children in Nursery, Junior KG and Senior KG.",
+        detailHi: "Playgroup mein 8 bachchon par 1 supervising adult; Nursery, Junior KG aur Senior KG mein 10 bachchon par 1 adult ka cover arrange karein.",
       },
     ],
   },

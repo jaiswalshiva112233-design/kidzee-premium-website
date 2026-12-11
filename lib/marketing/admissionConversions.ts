@@ -2,8 +2,9 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { QUALIFIED_LEAD_STATUSES, isQualifiedLeadStatus } from "./conversionMilestones";
+import { completedAdmissionSelect, hasCompletedAdmission } from "./conversionEligibility";
 
-import type { $Enums, Prisma } from "@/generated/prisma/client";
+import type { $Enums, Prisma, PrismaClient } from "@/generated/prisma/client";
 import {
   MARKETING_MAX_ATTEMPTS,
   marketingRetryDelay,
@@ -42,6 +43,7 @@ async function resolveDeliveryDeps() {
 }
 
 const STALE_LOCK_MS = 15 * 60 * 1000;
+type QueueClient = Pick<PrismaClient, "enquiry" | "marketingConversionJob" | "$transaction" | "activityLog" | "leadActivity">;
 
 type ConversionEventType = $Enums.MarketingConversionEvent;
 
@@ -119,6 +121,7 @@ export async function enqueueMarketingConversions(
       email: true,
       source: true,
       status: true,
+      admission: completedAdmissionSelect.admission,
       createdAt: true,
       qualifiedAt: true,
       admittedAt: true,
@@ -158,7 +161,8 @@ export async function enqueueMarketingConversions(
     },
   });
 
-  if (!enquiry || !eligibleForEvent(eventType, enquiry.status, Boolean(enquiry.qualifiedAt || enquiry.activities?.length))) {
+  if (!enquiry || !eligibleForEvent(eventType, enquiry.status, Boolean(enquiry.qualifiedAt || enquiry.activities?.length)) ||
+      (eventType === "ADMISSION" && !hasCompletedAdmission(enquiry))) {
     return { eligible: false, queued: 0 };
   }
 
@@ -276,8 +280,8 @@ export function enqueueAdmissionConversions(
   return enqueueMarketingConversions(enquiryId, "ADMISSION");
 }
 
-async function attemptJob(jobId: string, workerId: string) {
-  const db = await getPrisma();
+async function attemptJob(jobId: string, workerId: string, client?: QueueClient) {
+  const db = client || (await getPrisma());
   const now = new Date();
   const claimed = await db.marketingConversionJob.updateMany({
     where: {
@@ -300,6 +304,23 @@ async function attemptJob(jobId: string, workerId: string) {
 
   let sent = false;
   let reason: string | null = "invalid_payload";
+  // Old jobs may predate the confirmed-admission rule. Keep them for review,
+  // without sending an unfinished admission or consuming a provider attempt.
+  if (job.eventType === "ADMISSION") {
+    const enquiry = await db.enquiry.findUnique({
+      where: { id: job.enquiryId }, select: completedAdmissionSelect,
+    });
+    if (!hasCompletedAdmission(enquiry)) {
+      await db.marketingConversionJob.update({
+        where: { id: job.id },
+        data: {
+          status: "RETRY", nextAttemptAt: new Date(Date.now() + 60 * 60 * 1000),
+          lockedAt: null, lockedBy: null, lastError: "awaiting_confirmed_admission",
+        },
+      });
+      return { claimed: true, sent: false, provider: job.provider, dead: false };
+    }
+  }
   try {
     const payload = job.payload as unknown as Record<string, unknown>;
     const conversionTime = validDate(payload.conversionTime);
@@ -439,8 +460,9 @@ async function attemptJob(jobId: string, workerId: string) {
 
 export async function processAdmissionConversionQueue(
   options: { limit?: number; enquiryId?: string } = {},
+  client?: QueueClient,
 ) {
-  const db = await getPrisma();
+  const db = client || (await getPrisma());
   const limit = Math.min(100, Math.max(1, options.limit ?? 25));
   const staleBefore = new Date(Date.now() - STALE_LOCK_MS);
   await db.marketingConversionJob.updateMany({
@@ -465,7 +487,7 @@ export async function processAdmissionConversionQueue(
   });
   const workerId = randomUUID();
   const results = [];
-  for (const job of due) results.push(await attemptJob(job.id, workerId));
+  for (const job of due) results.push(await attemptJob(job.id, workerId, db));
   return {
     processed: results.filter((result) => result.claimed).length,
     sent: results.filter((result) => result.sent).length,
@@ -479,10 +501,16 @@ export async function processAdmissionConversionQueue(
   };
 }
 
-export async function retryMarketingConversion(jobId: string, actorId?: string | null) {
-  const db = await getPrisma();
+export async function retryMarketingConversion(jobId: string, actorId?: string | null, client?: QueueClient) {
+  const db = client || (await getPrisma());
   const job = await db.marketingConversionJob.findUnique({ where: { id: jobId } });
   if (!job || job.status === "SUCCEEDED") return false;
+  if (job.eventType === "ADMISSION") {
+    const enquiry = await db.enquiry.findUnique({
+      where: { id: job.enquiryId }, select: completedAdmissionSelect,
+    });
+    if (!hasCompletedAdmission(enquiry)) return false;
+  }
 
   await db.$transaction([
     db.marketingConversionJob.update({
@@ -534,7 +562,10 @@ async function enqueueMissingMilestoneConversions(
   while (enqueuedCount < targetLimit) {
     const enquiries = await dbClient.enquiry.findMany({
       where: {
-        ...(eventType === "ADMISSION" ? { status: "ADMITTED" } : {
+        ...(eventType === "ADMISSION" ? {
+          status: "ADMITTED",
+          admission: { is: { status: "CONFIRMED", documentsComplete: true, studentId: { not: null } } },
+        } : {
           OR: [
             { qualifiedAt: { not: null } },
             { status: { in: [...QUALIFIED_LEAD_STATUSES] } },

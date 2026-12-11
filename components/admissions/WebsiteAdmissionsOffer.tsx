@@ -2,6 +2,7 @@ import { ArrowRight, CalendarDays, Gift, HeartHandshake } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { ADMISSIONS_SESSION, earlyStartOffer } from "@/lib/website/admissionsSession";
 import styles from "./WebsiteAdmissionsOffer.module.css";
+import AdmissionsOfferTerms from "./AdmissionsOfferTerms";
 
 const icons = [Gift, HeartHandshake, CalendarDays];
 
@@ -27,7 +28,7 @@ export default function WebsiteAdmissionsOffer() {
               );
             })}
           </div>
-          <p id="offer-terms" className={styles.disclaimer}>{earlyStartOffer.disclaimer}</p>
+          <AdmissionsOfferTerms />
           <div className={styles.action}>
             <a href="#admission-enquiry">Ask About the Early Start Offer <ArrowRight aria-hidden="true" size={19} /></a>
             <p>Speak to the centre team about your child’s programme, joining date and eligibility.</p>

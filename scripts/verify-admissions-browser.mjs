@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Pool } from "pg";
 import sharp from "sharp";
+import { verifyAdmissionsMessageVariants } from "./verify-admissions-message-variants.mjs";
 import { verifyWebsiteSession } from "./verify-website-session-browser.mjs";
 import { verifyParentReviews } from "./verify-parent-reviews-browser.mjs";
 const { chromium } = await import(process.env.ADMISSIONS_PLAYWRIGHT_MODULE || "playwright");
@@ -79,8 +80,8 @@ try {
       await page.goto(origin + route + "?utm_source=google&utm_medium=cpc&utm_campaign=admissions_2027_28&gclid=synthetic_browser_click", { waitUntil: "networkidle" });
       assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
       assert.match(await page.title(), /2027–28/);
-      assert.match(await page.title(), /Preschool & Daycare/);
-      assert.match(await page.getByRole("heading", { level: 1 }).innerText(), /Preschool & Play School in Dwarka Sector 12/s);
+      assert.match(await page.title(), /Preschool in Dwarka Sector 12/);
+      assert.match(await page.getByRole("heading", { level: 1 }).innerText(), /Preschool in Dwarka Sector 12/s);
       assert.equal(await page.getByText("Old 2026–27 headline", { exact: true }).count(), 0);
       assert.equal(await page.getByText("Old 2026–27 variant", { exact: true }).count(), 0);
       assert.ok(await page.locator("section[aria-labelledby=\"admissions-heading\"]").getByText("30% Off Annual Charges", { exact: true }).isVisible());
@@ -185,8 +186,9 @@ try {
       await page.waitForTimeout(400);
       assert.ok(await page.locator("#parentName").isVisible());
       await page.getByText("How does the January start work?", { exact: true }).click();
-      assert.ok(await page.locator('details[open]').filter({hasText:'How does the January start work?'}).getByText(/before tuition begins in March/i).isVisible());
-      assert.equal(await page.locator('#offer-terms').innerText(), 'Terms and conditions apply.');
+      assert.ok(await page.locator('details[open]').filter({hasText:'How does the January start work?'}).getByText(/Tuition Begins in March 2027/i).isVisible());
+      assert.match(await page.locator('#offer-terms').innerText(), /December 2026 for a January start/);
+      assert.match(await page.locator('#offer-terms').innerText(), /do not apply to daycare/);
       assert.deepEqual(errors, [], "Browser errors at " + route);
       results.push({ route, width, layout: "pass", images: "pass", navigation: "pass", readability: "pass", mobileHeader: width<768?'pass':'desktop unchanged', fontSizes: readability.sizes });
       await context.close();
@@ -449,6 +451,7 @@ try {
     await context.close();
     results.push({ otherManagedContent: "pass", otherManagedVariantAttribution: "pass", otherFullForm: "pass" });
   }
+  await verifyAdmissionsMessageVariants({browser, origin, output, results});
   await verifyWebsiteSession({ browser, chromium, pool, origin, output, results });
   await writeFile(output + "/verification.json", JSON.stringify(results, null, 2));
   console.log("Admissions browser verification passed: 12 responsive layouts, compact single-row mobile headers, image loading, visit links, form validation, CentreOS persistence, attribution and retry deduplication.");

@@ -6,7 +6,7 @@ import { getPublishedGalleryAlbumBySlug } from "@/lib/sanity/gallery";
 import { getCampaignParentReviews, PARENT_REVIEW_ALBUM_SLUG } from "@/lib/website/parentReviews";
 import LandingPageExperience from "@/components/growth/LandingPageExperience";
 import AdmissionsCampaign from "@/components/admissions/AdmissionsCampaign";
-import { ADMISSIONS_CAMPAIGN_SLUG, ADMISSIONS_CAMPAIGN_TITLE, ADMISSIONS_CAMPAIGN_DESCRIPTION, ADMISSIONS_CAMPAIGN_IMAGE, getAdmissionsEnquiry } from "@/lib/website/admissionsCampaign";
+import { ADMISSIONS_CAMPAIGN_SLUG, ADMISSIONS_CAMPAIGN_IMAGE, getAdmissionsEnquiry, getAdmissionsMessageTheme, getAdmissionsCampaignMetadata } from "@/lib/website/admissionsCampaign";
 import { prisma } from "@/lib/prisma";
 import { site } from "@/lib/site";
 import { isIndexableLandingContent } from "@/lib/website/landingIndexing";
@@ -17,18 +17,19 @@ async function pageData(slug: string) {
   return prisma.landingPage.findFirst({ where: { slug, status: "PUBLISHED" }, include: { variants: { where: { active: true }, orderBy: { variantKey: "asc" } }, experiments: { where: { status: "RUNNING" }, include: { variants: { include: { variant: true } } }, orderBy: { startedAt: "desc" }, take: 1 } } });
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const { slug } = await params;
   const page = await pageData(slug);
   if (!page) return {};
   if (slug === ADMISSIONS_CAMPAIGN_SLUG) {
+    const { title, description } = getAdmissionsCampaignMetadata(await searchParams);
     return {
-      title: { absolute: ADMISSIONS_CAMPAIGN_TITLE },
-      description: ADMISSIONS_CAMPAIGN_DESCRIPTION,
+      title: { absolute: title },
+      description,
       alternates: { canonical: site.url + "/landing/" + page.slug },
       robots: { index: false, follow: true },
-      openGraph: { title: ADMISSIONS_CAMPAIGN_TITLE, description: ADMISSIONS_CAMPAIGN_DESCRIPTION, url: site.url + "/landing/" + page.slug, images: [{ url: ADMISSIONS_CAMPAIGN_IMAGE, width: 1200, height: 630 }] },
-      twitter: { card: "summary_large_image", title: ADMISSIONS_CAMPAIGN_TITLE, description: ADMISSIONS_CAMPAIGN_DESCRIPTION, images: [ADMISSIONS_CAMPAIGN_IMAGE] },
+      openGraph: { title, description, url: site.url + "/landing/" + page.slug, images: [{ url: ADMISSIONS_CAMPAIGN_IMAGE, width: 1200, height: 630 }] },
+      twitter: { card: "summary_large_image", title, description, images: [ADMISSIONS_CAMPAIGN_IMAGE] },
     };
   }
   const indexable = isIndexableLandingContent(page.content);
@@ -41,7 +42,7 @@ export default async function ManagedLandingPage({ params, searchParams }: { par
   if (!page) notFound();
   if (slug === ADMISSIONS_CAMPAIGN_SLUG) {
     const [query, teamMembers, reviewAlbum] = await Promise.all([searchParams, getPublishedWebsiteTeamMembers(), getPublishedGalleryAlbumBySlug(PARENT_REVIEW_ALBUM_SLUG)]);
-    return <AdmissionsCampaign landingPageId={page.id} teamMembers={teamMembers} parentReviewVideos={getCampaignParentReviews(reviewAlbum?.media)} {...getAdmissionsEnquiry(query)} />;
+    return <AdmissionsCampaign landingPageId={page.id} teamMembers={teamMembers} parentReviewVideos={getCampaignParentReviews(reviewAlbum?.media)} messageTheme={getAdmissionsMessageTheme(query)} {...getAdmissionsEnquiry(query)} />;
   }
   return (
     <LandingPageExperience
