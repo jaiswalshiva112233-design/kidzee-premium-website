@@ -30,6 +30,8 @@ jobs:
           tests/marketing-dashboard-accuracy.test.mjs tests/marketing-safety-separation.test.mjs
           tests/phase1-production.test.mjs tests/marketing-catalogue-polish.test.mjs
           tests/admissions-campaign.test.mjs tests/public-assets.test.mjs tests/adult-child-ratios.test.mjs tests/website-session.test.mjs
+          tests/admissions-message-variants.test.mjs tests/ads-csp.test.mjs tests/completed-admission.test.mjs
+          tests/rate-limit-response.test.mjs
       - name: Install browser verification tools
         run: |
           npm install --prefix "$RUNNER_TEMP/admissions-browser-tools" --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1

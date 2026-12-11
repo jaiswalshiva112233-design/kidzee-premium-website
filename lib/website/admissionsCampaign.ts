@@ -3,6 +3,30 @@ export const ADMISSIONS_CAMPAIGN_TITLE = "Preschool & Daycare 2027–28 | Kidzee
 export const ADMISSIONS_CAMPAIGN_DESCRIPTION = "Explore preschool and daycare at Kidzee, Dwarka Sector 12. Book a visit and ask about 30% off annual charges for eligible 2027–28 preschool places.";
 export const ADMISSIONS_CAMPAIGN_IMAGE = "/images/landing/kidzee-creative-learning.jpg";
 
+type AdmissionsQuery = Record<string, string | string[] | undefined>;
+export type AdmissionsMessageTheme = "preschool" | "play-school";
+export function getAdmissionsMessageTheme(query: AdmissionsQuery): AdmissionsMessageTheme {
+  const intent = Array.isArray(query.intent) ? query.intent[0] : query.intent;
+  return intent?.toLowerCase() === "play-school" ? "play-school" : "preschool";
+}
+
+export function getAdmissionsCampaignMetadata(query: AdmissionsQuery) {
+  const { initialProgramme, initialEnquiryType } = getAdmissionsEnquiry(query);
+  if (initialProgramme === "DAYCARE" || initialEnquiryType === "DAYCARE") {
+    return {
+      title: "Daycare in Dwarka Sector 12 | Kidzee · 12:30 PM–7 PM",
+      description: "Explore daycare at Kidzee Sector 12B, Dwarka, Monday to Saturday from 12:30 PM to 7 PM. Discuss your child’s routine and book a centre visit.",
+    };
+  }
+  return getAdmissionsMessageTheme(query) === "play-school" ? {
+    title: "Play School in Dwarka Sector 12 | Kidzee Admissions 2027–28",
+    description: "Looking for a play school near home in Dwarka? Visit Kidzee Sector 12B for Playgroup, Nursery and KG, ages 2–6. Preschool admissions 2027–28 are open.",
+  } : {
+    title: "Preschool in Dwarka Sector 12 | Kidzee Admissions 2027–28",
+    description: "Explore Kidzee preschool in Dwarka Sector 12B for ages 2–6. Meet the teachers, see our real classrooms and discuss eligible 2027–28 admission benefits.",
+  };
+}
+
 export function campaignPortraitUrl(source: string) {
   if (!source.startsWith("https://cdn.sanity.io/images/")) return source;
   const url = new URL(source);
@@ -24,9 +48,9 @@ export function getAdmissionsEnquiry(query: Record<string, string | string[] | u
 
 export const admissionsCampaignFaqs = [
   { question: "How do I enquire about nursery or play school admission?", answer: "Send your name and mobile number or call Kidzee Sector 12B, Dwarka. Our centre team will discuss your child's age, explain Playgroup, Nursery or KG placement and arrange a school visit. Sending an enquiry does not reserve a seat; admission and availability are confirmed by the centre." },
-  { question: "How does the January start work?", answer: "Children joining in January have time to get to know their teachers, make friends and settle into a routine before tuition begins in March. Our centre head can answer your questions during your visit." },
-  { question: "What is the Early Start Advantage?", answer: "It’s our early-bird offer for a limited number of 2027–28 preschool places: 30% off annual charges, a January settling-in period and summer camp. Ask our team whether a place is available for your child’s programme." },
-  { question: "Which enrolments include summer camp?", answer: "Summer camp is included for eligible 2027–28 preschool enrolments under the early-bird offer. The centre will confirm eligibility and share the camp dates and timings when the schedule is ready." },
+  { preschoolOnly: true, question: "How does the January start work?", answer: "Eligible January 2027 starters can attend in January and February as they settle in. This includes admissions completed in December 2026 for a January start. Attendance follows centre working days, holidays and each child’s settling-in plan. Tuition Begins in March 2027. Preschool offer terms apply; daycare is excluded." },
+  { preschoolOnly: true, question: "What is the Early Start Advantage?", answer: "For eligible 2027–28 preschool admissions: 30% Off Annual Charges, Tuition Begins in March for January 2027 starters, and Summer Camp Included. Programme availability and eligibility are confirmed by the centre. These benefits do not apply to daycare. See the preschool offer terms on this page." },
+  { preschoolOnly: true, question: "Which enrolments include summer camp?", answer: "Summer camp is included for eligible 2027–28 preschool enrolments under the early-bird offer. The centre will confirm eligibility and share the camp dates and timings when the schedule is ready." },
   { question: "Can we visit before taking admission?", answer: "Yes. Send the short enquiry form and add a preferred date if you wish. Our team will call to confirm a convenient time so you can see the classrooms and play spaces, meet the team and discuss your child's needs." },
   { question: "Which class would suit my child?", answer: "Playgroup is generally for ages 2–3, Nursery for 3–4, Junior KG for 4–5 and Senior KG for 5–6. We also consider readiness and previous preschool experience. If you are unsure, leave the optional programme field at 'Please guide me'." },
   { question: "Which days do preschool classes run?", answer: "Preschool classes run Monday to Friday. Playgroup and Nursery run from 9:30 AM to 12:30 PM. Junior KG (LKG) and Senior KG (UKG) run from 9:30 AM to 1:00 PM. Our team will discuss your child's settling-in routine." },

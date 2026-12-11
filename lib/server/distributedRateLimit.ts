@@ -3,6 +3,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { prisma } from "@/lib/prisma";
+import { distributedRateLimitResult } from "./rateLimitResult";
+import { logServerWarning } from "./safeLogging";
 
 type RateLimitInput = {
   scope: string;
@@ -58,15 +60,15 @@ export async function consumeDistributedRateLimit({
   });
 
   // Opportunistic cleanup is bounded and does not affect enforcement.
-  if (bucket.count === 1 && bucketKey.endsWith("00")) {
+  const count = bucket?.count;
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
+    logServerWarning("Distributed rate limit counter unavailable; request denied.", new Error("InvalidRateLimitCounter"));
+  }
+  if (count === 1 && bucketKey.endsWith("00")) {
     void prisma.rateLimitBucket
       .deleteMany({ where: { windowEnd: { lt: new Date(nowMs - 86_400_000) } } })
       .catch(() => undefined);
   }
 
-  return {
-    allowed: bucket.count <= limit,
-    remaining: Math.max(0, limit - bucket.count),
-    retryAfterSeconds: Math.max(1, Math.ceil((windowEndMs - nowMs) / 1_000)),
-  };
+  return distributedRateLimitResult(count, limit, windowEndMs, nowMs);
 }

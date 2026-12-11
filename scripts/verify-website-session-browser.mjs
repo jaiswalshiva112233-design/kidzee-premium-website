@@ -36,7 +36,8 @@ export async function verifyWebsiteSession({browser,chromium,pool,origin,output,
     assert.equal(await page.locator('#enquiryType').inputValue(),'SCHOOL_VISIT');
     assert.equal(await page.locator('#parentName').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=16,true);
     const disclaimer=page.locator('#early-start-offer #offer-terms');
-    assert.equal(await disclaimer.innerText(), 'Terms and conditions apply.');
+    assert.match(await disclaimer.innerText(), /December 2026 for a January start/);
+    assert.match(await disclaimer.innerText(), /do not apply to daycare/);
     assert.ok(await disclaimer.isVisible());
     assert.ok(await disclaimer.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=14));
     assert.match(await page.locator('#early-start-offer').innerText(), /tuition begins in march/i);

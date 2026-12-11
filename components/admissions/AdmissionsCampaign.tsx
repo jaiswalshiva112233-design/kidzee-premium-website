@@ -9,10 +9,11 @@ import AdmissionForm from "@/components/AdmissionForm";
 import CampaignParentVideo from "./CampaignParentVideo";
 import type { CampaignParentReview } from "@/lib/website/parentReviews";
 import CampaignMap from "./CampaignMap";
+import AdmissionsOfferTerms from "./AdmissionsOfferTerms";
 import { earlyStartOffer } from "@/lib/website/admissionsSession";
 import { useSiteContact } from "@/components/SiteContactProvider";
 import styles from "./AdmissionsCampaign.module.css";
-import { admissionsCampaignFaqs, campaignPortraitUrl } from "@/lib/website/admissionsCampaign";
+import { admissionsCampaignFaqs, campaignPortraitUrl, type AdmissionsMessageTheme } from "@/lib/website/admissionsCampaign";
 
 
 type AdmissionsCampaignProps = {
@@ -23,6 +24,7 @@ type AdmissionsCampaignProps = {
   landingPageId?: string;
   landingVariantId?: string;
   growthExperimentId?: string;
+  messageTheme?: AdmissionsMessageTheme;
 };
 
 const programmes = [
@@ -45,6 +47,7 @@ export default function AdmissionsCampaign({
   landingPageId = "",
   landingVariantId = "",
   growthExperimentId = "",
+  messageTheme = "preschool",
 }: AdmissionsCampaignProps) {
   const site = useSiteContact();
   const reviewsUrl = "https://www.google.com/maps/search/?api=1&query=Kidzee+Sector+12+Dwarka&query_place_id=ChIJW0OoVsUbDTkRAh71PzTvcHA";
@@ -121,23 +124,12 @@ export default function AdmissionsCampaign({
                 <button type="button" aria-pressed={isDaycare} onClick={() => chooseService(true)}>Daycare from 12:30 PM</button>
               </div>
               <h1 id="admissions-heading" className={styles.title}>
-                {isDaycare ? "Daycare in " : "Preschool & Play School in "}<span>Dwarka Sector 12.</span>
+                {isDaycare ? "Daycare in " : messageTheme === "play-school" ? "Play School in " : "Preschool in "}<span>Dwarka Sector 12.</span>
               </h1>
               <p className={styles.lead}>
-                {isDaycare ? "A familiar place for rest, play and an unhurried afternoon. Monday to Saturday, 12:30 PM–7:00 PM." : "A gentle first school for your child, close to home in Sector 12B. Playgroup, Nursery & KG for ages 2–6 at Kidzee."}
+                {isDaycare ? "A familiar place for rest, play and an unhurried afternoon. Monday to Saturday, 12:30 PM–7:00 PM." : messageTheme === "play-school" ? "Looking for a play school near home? Visit Kidzee in Sector 12B for Playgroup, Nursery and KG, ages 2–6." : "A gentle first school for your child. Explore Playgroup, Nursery and KG for ages 2–6 at Kidzee Sector 12B."}
               </p>
-              <ul className={styles.heroBenefits} aria-label={isDaycare ? "Daycare benefits" : "Preschool benefits"}>
-                <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "After-preschool, selected-day & occasional care" : "Adult-child ratio: Playgroup 1:8 · Nursery to UKG 1:10"}</span></li>
-                <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "Quiet time, activities & homework support" : "Vegetarian preschool breakfast included"}</span></li>
-              </ul>
-              <div className={styles.heroOffer}>
-                {isDaycare ? <><strong>Daycare from 12:30 PM to 7:00 PM</strong><span>Tell us your preferred days and pickup time.</span><small><a href="#daycare">Explore our daycare routine</a></small></> : <><strong>30% Off Annual Charges</strong><span>January settling-in · Tuition begins in March · Summer camp included</span><small>{earlyStartOffer.disclaimer}</small></>}
-              </div>
-              <nav className={styles.quickLinks} aria-label="Explore the centre">
-                <a href="#programmes">Ages &amp; school timings</a>
-                <a href="#reviews">Parent video &amp; reviews</a>
-                <a href="#centre-location"><MapPin size={16} aria-hidden="true" />Location &amp; directions</a>
-              </nav>
+              <a href="#admission-enquiry" onClick={() => chooseEnquiry(isDaycare ? "DAYCARE" : "SCHOOL_VISIT")} className={styles.button}>Book a Centre Visit <ArrowRight size={17} aria-hidden="true" /></a>
             </div>
             <div id="ad-enquiry" className={styles.formColumn} onFocusCapture={() => setFormFocused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFormFocused(false); }}>
               <AdmissionForm
@@ -155,11 +147,25 @@ export default function AdmissionsCampaign({
                 landingPageId={landingPageId}
                 landingVariantId={landingVariantId}
                 growthExperimentId={growthExperimentId}
-                badgeText="ADMISSIONS 2027–28"
-                title="Book a School Visit"
+                badgeText={isDaycare ? "DAYCARE ENQUIRY" : "ADMISSIONS 2027–28"}
+                title={isDaycare ? "Book a Daycare Visit" : "Book a School Visit"}
                 privacyText="Your details go directly to our centre team to arrange your visit or answer your questions."
                 handoffText="We will contact you to discuss your enquiry. Continuing on WhatsApp after submitting is optional."
               />
+            </div>
+            <div className={styles.heroDetails}>
+              <ul className={styles.heroBenefits} aria-label={isDaycare ? "Daycare benefits" : "Preschool benefits"}>
+                <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "After-preschool, selected-day & occasional care" : "Adult-child ratio: Playgroup 1:8 · Nursery to UKG 1:10"}</span></li>
+                <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "Quiet time, activities & homework support" : "Vegetarian preschool breakfast included"}</span></li>
+              </ul>
+              <div className={styles.heroOffer}>
+                {isDaycare ? <><strong>Daycare from 12:30 PM to 7:00 PM</strong><span>Tell us your preferred days and pickup time.</span><small><a href="#daycare">Explore our daycare routine</a></small></> : <><strong>30% Off Annual Charges</strong><span>Tuition Begins in March · Summer Camp Included</span><small>For eligible preschool admissions. <a href="#offer-terms">Read offer terms</a></small></>}
+              </div>
+              <nav className={styles.quickLinks} aria-label="Explore the centre">
+                <a href="#programmes">Ages &amp; school timings</a>
+                <a href="#reviews">Parent video &amp; reviews</a>
+                <a href="#centre-location"><MapPin size={16} aria-hidden="true" />Location &amp; directions</a>
+              </nav>
             </div>
             <figure className={styles.heroPhoto}>
                 <Image
@@ -177,10 +183,17 @@ export default function AdmissionsCampaign({
 
         <section className={styles.trustStrip} aria-label="At a glance">
           <div className={styles.wrap + " " + styles.trustGrid}>
-            <div className={styles.trustItem}><Users size={24} aria-hidden="true" /><div>Adult-child ratios<small>Playgroup 1:8 · Nursery to UKG 1:10</small></div></div>
-            <div className={styles.trustItem}><BookOpen size={24} aria-hidden="true" /><div>Learning through play<small>Kidzee&apos;s Péntemind approach</small></div></div>
-            <div className={styles.trustItem}><Utensils size={24} aria-hidden="true" /><div>Preschool breakfast included<small>Freshly cooked vegetarian meals</small></div></div>
-            <div className={styles.trustItem}><Heart size={24} aria-hidden="true" /><div>Support beyond preschool<small>Daycare · 12:30 PM–7:00 PM</small></div></div>
+            {isDaycare ? <>
+              <div className={styles.trustItem}><CalendarCheck size={24} aria-hidden="true" /><div>Monday to Saturday<small>12:30 PM–7:00 PM</small></div></div>
+              <div className={styles.trustItem}><Heart size={24} aria-hidden="true" /><div>A familiar afternoon routine<small>Rest, activities and supervised play</small></div></div>
+              <div className={styles.trustItem}><Users size={24} aria-hidden="true" /><div>Parent-approved pickup<small>Discuss authorised adults with our team</small></div></div>
+              <div className={styles.trustItem}><MapPin size={24} aria-hidden="true" /><div>Sector 12B, Dwarka<small>Visit to discuss your child’s needs</small></div></div>
+            </> : <>
+              <div className={styles.trustItem}><Users size={24} aria-hidden="true" /><div>Adult-child ratios<small>Playgroup 1:8 · Nursery to UKG 1:10</small></div></div>
+              <div className={styles.trustItem}><BookOpen size={24} aria-hidden="true" /><div>Learning through play<small>Kidzee&apos;s Péntemind approach</small></div></div>
+              <div className={styles.trustItem}><Utensils size={24} aria-hidden="true" /><div>Preschool breakfast included<small>Freshly cooked vegetarian meals</small></div></div>
+              <div className={styles.trustItem}><Heart size={24} aria-hidden="true" /><div>Support beyond preschool<small>Daycare · 12:30 PM–7:00 PM</small></div></div>
+            </>}
           </div>
         </section>
 
@@ -223,12 +236,12 @@ export default function AdmissionsCampaign({
           </div>
         </section>
 
-        <section id="january-start" className={styles.section + " " + styles.soft} style={{ scrollMarginTop: 100 }}>
+        {!isDaycare ? <section id="january-start" className={styles.section + " " + styles.soft} style={{ scrollMarginTop: 100 }}>
           <div className={styles.wrap}>
-            <p className={styles.eyebrow}>Preschool · Limited-seat early-bird offer</p>
+            <p className={styles.eyebrow}>Preschool · Early Start Advantage</p>
             <h2 className={styles.heading}>A gentler start to the 2027–28 session.</h2>
             <p className={styles.intro}>
-              Eligible January starters can get to know the teachers, make friends and settle into a preschool routine before the academic session begins in March.
+              {earlyStartOffer.introduction}
             </p>
             <div className={styles.offer}>
               <article className={styles.offerCell}>
@@ -238,18 +251,18 @@ export default function AdmissionsCampaign({
               </article>
               <article className={styles.offerCell}>
                 <Heart size={27} className={styles.offerIcon} aria-hidden="true" />
-                <h3 className={styles.offerLabel}>January &amp; February attendance</h3>
-                <p>January starters can attend during both months without tuition charges.</p>
+                <h3 className={styles.offerLabel}>Tuition Begins in March</h3>
+                <p>January 2027 starters have January and February to settle in. December admissions for a January start are included.</p>
               </article>
               <article className={styles.offerCell}>
                 <Sun size={27} className={styles.offerIcon} aria-hidden="true" />
-                <h3 className={styles.offerLabel}>Summer camp included</h3>
+                <h3 className={styles.offerLabel}>Summer Camp Included</h3>
                 <p>For eligible preschool enrolments. The centre will share the camp schedule.</p>
               </article>
             </div>
-            <p id="offer-terms" className={styles.offerDisclaimer}>{earlyStartOffer.disclaimer}</p>
+            <AdmissionsOfferTerms />
           </div>
-        </section>
+        </section> : null}
 
         {teamMembers.length > 0 ? (
           <section className={styles.section} aria-labelledby="admissions-team-heading">
@@ -316,7 +329,7 @@ export default function AdmissionsCampaign({
           <div className={styles.wrap}>
             <div className={styles.faqGrid}>
               <div><p className={styles.eyebrow}>A few practical questions</p><h2 className={styles.heading}>Clear answers before you visit.</h2><p className={styles.intro}>Call us if you would rather talk it through. We&apos;ll explain what applies to your child.</p></div>
-              <div>{admissionsCampaignFaqs.map((faq) => <details className={styles.faq} key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
+              <div>{admissionsCampaignFaqs.filter((faq) => !isDaycare || !("preschoolOnly" in faq && faq.preschoolOnly)).map((faq) => <details className={styles.faq} key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
             </div>
           </div>
         </section>
