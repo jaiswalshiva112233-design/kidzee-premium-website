@@ -380,7 +380,7 @@ try {
     await contact.click();
     assert.ok(await page.getByRole('button', {name: 'Save & Open WhatsApp', exact:true}).isVisible());
     await page.getByRole('button', {name:'Preschool',exact:true}).click();
-    assert.match(await page.getByRole('heading', {level:1}).innerText(), /Preschool & Play School/);
+    assert.match(await page.getByRole('heading', {level:1}).innerText(), /Preschool in Dwarka Sector 12/);
     await context.close();
     results.push({route, daycareResponsiveWidths:[390,1440], daycareImages:'pass', daycarePreset:'pass', serviceSwitch:'pass', daycareCentreOS:'pass', daycareDeduplication:'pass', whatsAppLink:'pass'});
   }
@@ -455,7 +455,7 @@ try {
   await verifyAdmissionsMessageVariants({browser, origin, output, results});
   await verifyWebsiteSession({ browser, chromium, pool, origin, output, results });
   await writeFile(output + "/verification.json", JSON.stringify(results, null, 2));
-  console.log("Admissions browser verification passed: 12 responsive layouts, compact single-row mobile headers, image loading, visit links, form validation, CentreOS persistence, attribution and retry deduplication.");
+  console.log("Admissions browser verification passed: responsive campaign, message and website layouts; compact mobile headers; image loading; visit links; form validation; CentreOS persistence; attribution and retry deduplication.");
 } catch (error) {
   console.error("ADMISSIONS_BROWSER_ERROR: " + (error?.stack || error));
   console.error("ADMISSIONS_TEST_SERVER: " + logs.slice(-8000));

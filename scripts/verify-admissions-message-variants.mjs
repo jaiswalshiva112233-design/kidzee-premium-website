@@ -35,7 +35,7 @@ export async function verifyAdmissionsMessageVariants({browser,origin,output,res
         assert.match(publicCopy,/Playgroup 1:8/);assert.match(publicCopy,/Nursery to UKG 1:10/);
       }
       assert.equal(await page.evaluate(()=>window.__messageEvents.filter(e=>['FORM_SUBMITTED','WHATSAPP_CLICK'].includes(e.eventType)).length),0);
-      await page.locator('main img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+      await page.locator('main img').evaluateAll(images=>Promise.all(images.map(image=>{image.loading='eager';return image.decode();})));
       await page.screenshot({path:path.join(output,theme+'-message-'+width+'.png'),fullPage:true});
       await page.screenshot({path:path.join(output,theme+'-message-'+width+'-viewport.png')});
       assert.deepEqual(errors,[]);
