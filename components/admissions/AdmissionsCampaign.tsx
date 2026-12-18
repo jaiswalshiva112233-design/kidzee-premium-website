@@ -28,10 +28,10 @@ type AdmissionsCampaignProps = {
 };
 
 const programmes = [
-  { name: "Playgroup", age: "2–3 years", time: "9:30 AM–12:30 PM", description: "Feeling comfortable with teachers, friends and a new routine." },
-  { name: "Nursery", age: "3–4 years", time: "9:30 AM–12:30 PM", description: "Building language, independence and early concepts through play." },
-  { name: "Junior KG (LKG)", age: "4–5 years", time: "9:30 AM–1:00 PM", description: "Growing confidence with early reading, writing and numbers." },
-  { name: "Senior KG (UKG)", age: "5–6 years", time: "9:30 AM–1:00 PM", description: "Strengthening skills and independence for primary school." },
+  { name: "Playgroup", age: "2–3 years", time: "9:30 AM–12:30 PM", description: "Feeling comfortable with teachers, friends and a new routine.", playDescription: "A familiar song can help your child feel at home with a new teacher." },
+  { name: "Nursery", age: "3–4 years", time: "9:30 AM–12:30 PM", description: "Building language, independence and early concepts through play.", playDescription: "Children practise asking for a turn, sharing materials and telling stories together." },
+  { name: "Junior KG (LKG)", age: "4–5 years", time: "9:30 AM–1:00 PM", description: "Growing confidence with early reading, writing and numbers.", playDescription: "Counting objects and listening for letter sounds turn early maths and reading into games." },
+  { name: "Senior KG (UKG)", age: "5–6 years", time: "9:30 AM–1:00 PM", description: "Strengthening skills and independence for primary school.", playDescription: "Group activities give children practice following instructions and speaking up with friends." },
 ] as const;
 
 const parentReviews = [
@@ -55,6 +55,7 @@ export default function AdmissionsCampaign({
   const [whatsAppFirst, setWhatsAppFirst] = useState(false);
   const [programmeInterest, setProgrammeInterest] = useState(initialEnquiryType === "DAYCARE" ? "DAYCARE" : initialProgramme);
   const isDaycare = programmeInterest === "DAYCARE" || enquiryIntent === "DAYCARE";
+  const isPlaySchool = !isDaycare && messageTheme === "play-school";
   function chooseService(daycare: boolean) {
     setWhatsAppFirst(false);
     setProgrammeInterest(daycare ? "DAYCARE" : programmeInterest === "DAYCARE" ? "" : programmeInterest);
@@ -76,6 +77,21 @@ export default function AdmissionsCampaign({
     document.getElementById("parentName")?.focus({ preventScroll: true });
   }
   const [formFocused, setFormFocused] = useState(false);
+  const heroPhoto = (
+    <figure className={styles.heroPhoto} data-play={isPlaySchool || undefined}>
+      <Image
+        src={isPlaySchool ? "/images/landing/kidzee-ball-pool-play.jpg" : "/images/landing/kidzee-creative-learning.jpg"}
+        alt={isPlaySchool ? "Two children playing in the ball pool at Kidzee Sector 12B, Dwarka" : "Children making leaf collages at Kidzee Sector 12B, Dwarka"}
+        width={1024}
+        height={768}
+        sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 52vw, 620px"
+        preload
+      />
+      <figcaption className={isDaycare ? styles.photoNote : styles.trialNote}>
+        {isDaycare ? "A real moment at our Sector 12B centre" : <><CalendarCheck size={17} aria-hidden="true" />3-day trial after your visit</>}
+      </figcaption>
+    </figure>
+  );
   const daycareSection = (
         <section id="daycare" className={styles.section} aria-labelledby="daycare-heading">
           <div className={styles.wrap + " " + styles.daycareGrid}>
@@ -115,21 +131,23 @@ export default function AdmissionsCampaign({
       </header>
 
       <main id="admissions-main">
-        <section className={styles.hero} aria-labelledby="admissions-heading">
+        <section className={styles.hero} data-school={!isDaycare || undefined} aria-labelledby="admissions-heading">
           <div className={styles.wrap + " " + styles.heroGrid}>
             <div className={styles.heroCopy}>
-              <div className={styles.session}>{isDaycare ? "DAYCARE · MONDAY TO SATURDAY" : "PRESCHOOL ADMISSIONS 2027–28"}</div>
+              {isDaycare && <div className={styles.session}>DAYCARE · MONDAY TO SATURDAY</div>}
               <div className={styles.services} role="group" aria-label="Choose preschool or daycare">
                 <button type="button" aria-pressed={!isDaycare} onClick={() => chooseService(false)}>Preschool</button>
                 <button type="button" aria-pressed={isDaycare} onClick={() => chooseService(true)}>Daycare from 12:30 PM</button>
               </div>
+              {!isDaycare && <p className={styles.schoolSession}>Admissions 2027–28 <span>·</span> Ages 2–6</p>}
               <h1 id="admissions-heading" className={styles.title}>
                 {isDaycare ? "Daycare in " : messageTheme === "play-school" ? "Play School in " : "Preschool in "}<span>Dwarka Sector 12.</span>
               </h1>
               <p className={styles.lead}>
-                {isDaycare ? "A familiar place for rest, play and an unhurried afternoon. Monday to Saturday, 12:30 PM–7:00 PM." : messageTheme === "play-school" ? "Looking for a play school near home? Visit Kidzee in Sector 12B for Playgroup, Nursery and KG, ages 2–6." : "A gentle first school for your child. Explore Playgroup, Nursery and KG for ages 2–6 at Kidzee Sector 12B."}
+                {isDaycare ? "A familiar place for rest, play and an unhurried afternoon. Monday to Saturday, 12:30 PM–7:00 PM." : isPlaySchool ? "Starting play school? In Playgroup, one adult cares for every 8 children as they settle in." : "Your child gets individual attention with one adult for every 8 children in Playgroup and every 10 in Nursery and KG."}
               </p>
-              <a href="#admission-enquiry" onClick={() => chooseEnquiry(isDaycare ? "DAYCARE" : "SCHOOL_VISIT")} className={styles.button}>Book a Centre Visit <ArrowRight size={17} aria-hidden="true" /></a>
+              <a href="#admission-enquiry" onClick={() => chooseEnquiry(isDaycare ? "DAYCARE" : "SCHOOL_VISIT")} className={styles.button}>{isDaycare ? "Book a Centre Visit" : "Book a School Visit"} <ArrowRight size={17} aria-hidden="true" /></a>
+              {!isDaycare && heroPhoto}
             </div>
             <div id="ad-enquiry" className={styles.formColumn} onFocusCapture={() => setFormFocused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFormFocused(false); }}>
               <AdmissionForm
@@ -155,7 +173,7 @@ export default function AdmissionsCampaign({
             </div>
             <div className={styles.heroDetails}>
               <ul className={styles.heroBenefits} aria-label={isDaycare ? "Daycare benefits" : "Preschool benefits"}>
-                <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "After-preschool, selected-day & occasional care" : "Adult-child ratio: Playgroup 1:8 · Nursery to UKG 1:10"}</span></li>
+                <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "After-preschool, selected-day & occasional care" : isPlaySchool ? "Meet the teacher and talk through your child’s first drop-off." : "Explore how children learn through play with Kidzee’s Péntemind curriculum."}</span></li>
                 <li><Check size={16} aria-hidden="true" /><span>{isDaycare ? "Quiet time, activities & homework support" : "Vegetarian preschool breakfast included"}</span></li>
               </ul>
               <div className={styles.heroOffer}>
@@ -167,17 +185,7 @@ export default function AdmissionsCampaign({
                 <a href="#centre-location"><MapPin size={16} aria-hidden="true" />Location &amp; directions</a>
               </nav>
             </div>
-            <figure className={styles.heroPhoto}>
-                <Image
-                  src="/images/landing/kidzee-creative-learning.jpg"
-                  alt="Children taking part in a creative classroom activity at Kidzee Sector 12 Dwarka"
-                  width={1200}
-                  height={675}
-                  sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 52vw, 620px"
-                  preload
-                />
-                <figcaption className={styles.photoNote}>A real moment at our Sector 12B centre</figcaption>
-              </figure>
+            {isDaycare && heroPhoto}
           </div>
         </section>
 
@@ -189,7 +197,7 @@ export default function AdmissionsCampaign({
               <div className={styles.trustItem}><Users size={24} aria-hidden="true" /><div>Parent-approved pickup<small>Discuss authorised adults with our team</small></div></div>
               <div className={styles.trustItem}><MapPin size={24} aria-hidden="true" /><div>Sector 12B, Dwarka<small>Visit to discuss your child’s needs</small></div></div>
             </> : <>
-              <div className={styles.trustItem}><Users size={24} aria-hidden="true" /><div>Adult-child ratios<small>Playgroup 1:8 · Nursery to UKG 1:10</small></div></div>
+              <div className={styles.trustItem}><Users size={24} aria-hidden="true" /><div>Individual attention<small>Adult-child ratio: Playgroup 1:8 · Nursery to UKG 1:10</small></div></div>
               <div className={styles.trustItem}><BookOpen size={24} aria-hidden="true" /><div>Learning through play<small>Kidzee&apos;s Péntemind approach</small></div></div>
               <div className={styles.trustItem}><Utensils size={24} aria-hidden="true" /><div>Preschool breakfast included<small>Freshly cooked vegetarian meals</small></div></div>
               <div className={styles.trustItem}><Heart size={24} aria-hidden="true" /><div>Support beyond preschool<small>Daycare · 12:30 PM–7:00 PM</small></div></div>
@@ -201,13 +209,13 @@ export default function AdmissionsCampaign({
 
         <section className={styles.section}>
           <div className={styles.wrap}>
-            <p className={styles.eyebrow}>From a first hello to school readiness</p>
-            <h2 id="programmes" style={{scrollMarginTop:100}} className={styles.heading}>Playgroup, Nursery &amp; KG Admissions in Dwarka</h2>
-            <p className={styles.intro}>Monday to Friday at our Sector 12B centre. These age groups are a guide; we also discuss your child&apos;s readiness and previous experience.</p>
+            <p className={styles.eyebrow}>{isPlaySchool ? "Your child’s first days" : "From a first hello to school readiness"}</p>
+            <h2 id="programmes" style={{scrollMarginTop:100}} className={styles.heading}>{isPlaySchool ? "What does play school look like at each age?" : "Playgroup, Nursery & KG Admissions in Dwarka"}</h2>
+            <p className={styles.intro}>{isPlaySchool ? "Visit our Sector 12B classrooms to see where your child will play, make friends and settle in. Classes run Monday to Friday. Ages are a guide." : "Monday to Friday at our Sector 12B centre. These age groups are a guide. We also discuss your child’s readiness and previous experience."}</p>
             <div className={styles.programmes}>
               {programmes.map((programme) => (
                 <article key={programme.name} className={styles.programme}>
-                  <small>{programme.age}</small><strong>{programme.name}</strong><p>{programme.description}</p><p className={styles.programmeTime}>{programme.time}</p>
+                  <small>{programme.age}</small><strong>{programme.name}</strong><p>{isPlaySchool ? programme.playDescription : programme.description}</p><p className={styles.programmeTime}>{programme.time}</p>
                 </article>
               ))}
             </div>
@@ -329,7 +337,13 @@ export default function AdmissionsCampaign({
           <div className={styles.wrap}>
             <div className={styles.faqGrid}>
               <div><p className={styles.eyebrow}>A few practical questions</p><h2 className={styles.heading}>Clear answers before you visit.</h2><p className={styles.intro}>Call us if you would rather talk it through. We&apos;ll explain what applies to your child.</p></div>
-              <div>{admissionsCampaignFaqs.filter((faq) => !isDaycare || !("preschoolOnly" in faq && faq.preschoolOnly)).map((faq) => <details className={styles.faq} key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
+              <div>
+                {!isDaycare && <details className={styles.faq}>
+                  <summary>{isPlaySchool ? "Can my child try play school before we enrol?" : "How do I arrange a three-day preschool trial?"}</summary>
+                  <p>After your school visit, ask our centre team to schedule a three-day trial. Your child can meet the teachers and try the classroom routine before enrolment. Dates and timings depend on classroom availability.</p>
+                </details>}
+                {admissionsCampaignFaqs.filter((faq) => !isDaycare || !("preschoolOnly" in faq && faq.preschoolOnly)).map((faq) => <details className={styles.faq} key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}
+              </div>
             </div>
           </div>
         </section>
