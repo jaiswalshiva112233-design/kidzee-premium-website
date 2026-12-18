@@ -157,3 +157,84 @@
   .heroCopy .button{width:100%}
 }
 
+
+/* Show the classroom and a specific reason to visit before the enquiry form. */
+.hero[data-school] .heroGrid {
+  grid-template-areas: "copy form" "details form";
+  grid-template-rows: max-content 1fr;
+  row-gap: 20px;
+}
+.schoolSession {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--purple);
+  font-size: .875rem;
+  font-weight: 750;
+  line-height: 1.5;
+  margin: 0 0 8px;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.schoolSession span { color: #9b6400; }
+.hero[data-school] .title { max-width: 15ch; text-wrap: balance; overflow-wrap: anywhere; }
+.hero[data-school] .heroPhoto { margin-top: 20px; }
+.hero[data-school] .lead { color: #54445c; line-height: 1.55; margin: 12px 0 18px; }
+.hero[data-school] .heroPhoto img { aspect-ratio: 2 / 1; object-position: center 10%; }
+.hero[data-school] .heroPhoto[data-play] img { object-position: center 45%; }
+.trialNote {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #ffdc72;
+  color: var(--ink);
+  font-size: .9375rem;
+  font-weight: 750;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px #28103424;
+}
+.hero[data-school] .heroBenefits { margin-top: 0; }
+@media(max-width:1023px) {
+  .hero[data-school] .services button { font-size: .875rem; padding-inline: 10px; }
+  .hero[data-school] .heroPhoto img { aspect-ratio: 16 / 9; }
+}
+@media(max-width:767px) {
+  .hero[data-school] { padding-top: 14px; }
+  .hero[data-school] .heroGrid {
+    grid-template-areas: "copy" "form" "details";
+    grid-template-rows: auto;
+    row-gap: 14px;
+  }
+  .hero[data-school] .services { margin-bottom: 14px; }
+  .hero[data-school] .title { font-size: clamp(1.75rem, 8.7vw, 2.375rem); line-height: 1.1; }
+  .schoolSession { margin-bottom: 6px; font-size: .875rem; letter-spacing: .025em; }
+  .hero[data-school] .lead { margin: 10px 0 0; line-height: 1.45; }
+  /* On phones the fixed Book Visit link remains available during scrolling. */
+  .hero[data-school] .heroCopy .button { display: none; }
+  .hero[data-school] .heroPhoto { margin-top: 14px; border-radius: 18px; }
+  .hero[data-school] .heroPhoto img { aspect-ratio: 2 / 1; }
+  .trialNote { bottom: 10px; left: 10px; padding: 6px 10px; font-size: .875rem; }
+}
+@media(max-width:359px) {
+  .hero[data-school] .services { gap: 5px; }
+  .hero[data-school] .services button { padding-inline: 7px; }
+}
+
+/* The site already offsets anchor targets for the sticky header. */
+.formColumn > section { scroll-margin-top: 0; }
+.formColumn { container-type: inline-size; }
+@container (max-width: 442px) {
+  .formColumn form > div:has(input[name="phone"], input[id="phone"]) { grid-template-columns: minmax(0, 1fr); }
+}
+@media(max-width:339px) {
+  :global(html):has(.page) { min-width: 0; }
+  .identity .logo { max-width: 102px; }
+  .headerInner { gap: 6px; }
+  .schoolSession { gap: 5px; letter-spacing: 0; }
+}
