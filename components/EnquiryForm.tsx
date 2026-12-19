@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { collectPersistentAttribution } from "@/lib/marketing/clientAttribution";
+import { dispatchSavedEnquiry } from "@/lib/marketing/admissionMeasurement";
 
 
 
@@ -41,6 +42,8 @@ type FormFieldName =
 type FormErrors = Partial<Record<FormFieldName, string>>;
 
 type SubmissionResult = {
+  canMeasure?: boolean;
+  parentPhoneDigest?: string;
   success?: boolean;
   enquiryNumber?: string;
   submissionId?: string;
@@ -352,7 +355,7 @@ export default function EnquiryForm() {
         site.phoneDigits,
       );
 
-      window.dispatchEvent(
+      dispatchSavedEnquiry(
         new CustomEvent("kidzee:website-event", {
           detail: {
             eventType: "FORM_SUBMITTED",
@@ -367,6 +370,7 @@ export default function EnquiryForm() {
               result.submissionId || submissionId.current,
           },
         }),
+        result,
       );
 
       window.dispatchEvent(
@@ -375,7 +379,7 @@ export default function EnquiryForm() {
             eventType: "WHATSAPP_CLICK",
             eventName: "saved_website_enquiry_whatsapp_opened",
             targetText: "Saved website enquiry",
-            targetUrl: whatsappUrl,
+            targetUrl: whatsappUrl.split("?")[0],
             enquiryNumber: savedEnquiryNumber,
           },
         }),
@@ -428,6 +432,7 @@ export default function EnquiryForm() {
         </p>
 
         <a
+          data-enquiry-reference={enquiryNumber}
           href={createWhatsAppLink(
             formData,
             enquiryNumber,

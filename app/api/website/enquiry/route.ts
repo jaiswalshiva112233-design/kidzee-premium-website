@@ -1,4 +1,5 @@
 import type { $Enums, Prisma } from "@/generated/prisma/client";
+import { createHash } from "node:crypto";
 import { after, NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
@@ -827,6 +828,7 @@ export async function POST(request: NextRequest) {
 
         if (repeatedSubmission) {
           return {
+            replay: true,
             enquiryId: repeatedSubmission.enquiryId,
             enquiryNumber:
               repeatedSubmission.enquiry.enquiryNumber,
@@ -1241,10 +1243,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Match only the adult phone submitted on this request. Never use a
+    // stored contact from the existing enquiry or a caller-supplied hash.
+    const canMeasure = requestClassification.trafficClass === "GENUINE" &&
+      !("replay" in result);
     return noStoreJson(
       {
         success: true,
         created: result.created,
+        canMeasure,
+        ...(canMeasure && marketingConsent
+          ? { parentPhoneDigest: createHash("sha256").update(phone.stored).digest("hex") }
+          : {}),
         source: result.source,
         enquiryNumber: result.enquiryNumber,
         submissionId,

@@ -3,10 +3,26 @@ import ParentReelPlayer from "@/components/Gallery/ParentReelPlayer";
 import ExternalMediaEmbed from "@/components/Gallery/ExternalMediaEmbed";
 import HeroSlideshow from "@/components/HeroSlideshow";
 import AdmissionsCampaign from "@/components/admissions/AdmissionsCampaign";
+import MarketingConsent from "@/components/MarketingConsent";
+import AdmissionForm from "@/components/AdmissionForm";
 import type { CampaignParentReview } from "@/lib/website/parentReviews";
 
 export default async function MediaVerificationFixture({ searchParams }: { searchParams: Promise<{ campaignReviews?: string }> }) {
   const { campaignReviews } = await searchParams;
+  if (campaignReviews === "tracking") {
+    return <>
+      <MarketingConsent settings={{
+        advertisingEnabled: true, googleAdsAdvancedConsentMode: true,
+        googleAdsId: "AW-123456", googleAdsConversionLabel: "fixtureLead",
+        googleAdsWhatsAppConversionLabel: "fixtureWhatsApp",
+        googleAdsPhoneConversionLabel: "", googleAdsPhoneConversionNumber: "",
+        googleTagManagerId: "", googleAnalyticsId: "", analyticsEnabled: false,
+        metaPixelId: "", metaPixelEnabled: false,
+      }} />
+      <AdmissionForm compact campaignIntent autoOpenWhatsApp={false} />
+      <a id="fixture-chat" href="https://wa.me/">Independent chat</a>
+    </>;
+  }
   if (campaignReviews) {
     // Synthetic UI fixtures, never included in a deployed app or written to the CMS.
     const reviews: CampaignParentReview[] = [
