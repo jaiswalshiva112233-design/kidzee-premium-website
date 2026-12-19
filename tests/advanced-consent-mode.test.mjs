@@ -2,6 +2,58 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateConsentState, googleAdsLeadPayload, googleAdsPageConfig, configureGoogleConsentMode } from "../lib/marketing/consent.ts";
 import { ensureGoogleTagQueue } from "../lib/marketing/googleTagQueue.ts";
+import { admissionReceipt, dispatchSavedEnquiry, sendAdmissionMeasurement } from "../lib/marketing/admissionMeasurement.ts";
+
+test("approved adult hash is confined to Ads events, with a single labelled conversion", () => {
+  const sent = [];
+  const digest = "a".repeat(64);
+  const payload = {send_to:"AW-123456/lead", transaction_id:"SYNTHETIC"};
+  sendAdmissionMeasurement((...cmd)=>sent.push(cmd), payload, {canMeasure:true, parentPhoneDigest:digest}, true);
+  assert.deepEqual(sent.map(cmd=>[cmd[1],cmd[2].send_to]), [["form_submit","AW-123456"],["conversion","AW-123456/lead"]]);
+  assert.deepEqual(sent[0][2].user_data,{sha256_phone_number:digest});
+  assert.equal(sent[1][2].transaction_id,"SYNTHETIC");
+  assert.ok(!("user_data" in payload));
+});
+
+test("ineligible saves, missing consent and invalid identifiers never pass a phone to Ads", () => {
+  const sent = [];
+  const tag = (...cmd)=>sent.push(cmd);
+  const payload = {send_to:"AW-123456/lead",transaction_id:"SYNTHETIC"};
+  const valid = {canMeasure:true,parentPhoneDigest:"b".repeat(64)};
+  sendAdmissionMeasurement(tag,payload,{...valid,canMeasure:false},true);
+  sendAdmissionMeasurement(tag,payload,{},true);
+  assert.equal(sent.length,0);
+  sendAdmissionMeasurement(tag,payload,valid,false);
+  sendAdmissionMeasurement(tag,payload,{...valid,parentPhoneDigest:"+919000000080"},true);
+  sendAdmissionMeasurement(tag,{send_to:payload.send_to},valid,true);
+  sendAdmissionMeasurement(tag,payload,undefined,true);
+  assert.equal(sent.length,4);
+  for (const [,name,data] of sent) {
+    assert.equal(name,"conversion");
+    assert.ok(!("user_data" in data));
+  }
+});
+
+test("a blocked matching command cannot cancel the existing lead conversion", () => {
+  const sent = [];
+  sendAdmissionMeasurement((_,name)=>{if(name==="form_submit")throw new Error("blocked");sent.push(name);},
+    {send_to:"AW-123456/lead",transaction_id:"SYNTHETIC"},{canMeasure:true,parentPhoneDigest:"a".repeat(64)},true);
+  assert.deepEqual(sent,["conversion"]);
+});
+
+test("the analytics event never carries private matching fields and the receipt expires synchronously", t => {
+  const event = new CustomEvent("kidzee:website-event",{detail:{eventType:"FORM_SUBMITTED"}});
+  const receipt = {canMeasure:true,parentPhoneDigest:"b".repeat(64)};
+  const previous = globalThis.window;
+  t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;});
+  globalThis.window = {dispatchEvent(e) {
+    assert.deepEqual(admissionReceipt(e),receipt);
+    assert.deepEqual(e.detail,{eventType:"FORM_SUBMITTED"});
+    assert.equal(admissionReceipt(new Event("other")),undefined);
+  }};
+  dispatchSavedEnquiry(event,receipt);
+  assert.equal(admissionReceipt(event),undefined);
+});
 const settings={ advertisingEnabled:true,googleAdsId:"AW-123456",googleAdsConversionLabel:"synthetic",googleAdsAdvancedConsentMode:true,googleTagManagerId:"",analyticsEnabled:true,googleAnalyticsId:"G-ABC123",metaPixelEnabled:true,metaPixelId:"123456" };
 const denied={analytics:false,marketing:false};
 test("consent denied loads only the direct Google Ads cookieless path, without GA4 or Meta",()=>{

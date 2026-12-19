@@ -29,6 +29,7 @@ import {
 
 import { startWebsiteCallForwarding, type ForwardingNumber } from "@/lib/marketing/phoneForwarding";
 import { ensureGoogleTagQueue } from "@/lib/marketing/googleTagQueue";
+import { admissionReceipt, sendAdmissionMeasurement } from "@/lib/marketing/admissionMeasurement";
 
 export { evaluateConsentState, type ConsentChoice, type MarketingSettings };
 
@@ -308,12 +309,12 @@ export default function MarketingConsent({
       credentials: "same-origin",
       cache: "no-store",
     })
-      .then((response) => response.json())
+      .then((response) => response.ok ? response.json() : { excluded: true })
       .then((result: { excluded?: boolean }) => {
-        if (active) setStaffExcluded(result.excluded === true);
+        if (active) setStaffExcluded(result.excluded !== false);
       })
       .catch(() => {
-        if (active) setStaffExcluded(false);
+        if (active) setStaffExcluded(true);
       });
     return () => {
       active = false;
@@ -494,9 +495,9 @@ export default function MarketingConsent({
     }
 
     function recordWhatsAppClick() {
+      if (staffExcluded !== false || !hydrated || !consent?.marketing || !readStoredConsent()?.marketing) return;
       recordMetaContactIntent("whatsapp");
       if (
-        !consent?.marketing ||
         !googleAdsAvailable ||
         !window.gtag ||
         recordedConversions.current.has("whatsapp_click_session")
@@ -517,7 +518,7 @@ export default function MarketingConsent({
     function handleWhatsAppLinkClick(event: MouseEvent) {
       if (
         isAdminOrApi ||
-        staffExcluded ||
+        staffExcluded !== false || !hydrated ||
         !(event.target instanceof Element)
       ) {
         return;
@@ -575,6 +576,9 @@ export default function MarketingConsent({
         return;
       }
 
+      const receipt = admissionReceipt(event);
+      if ((eventName === "admissions_page_enquiry_submitted" || eventName === "website_enquiry_submitted") && !receipt) return;
+      if (receipt && receipt.canMeasure !== true) return;
       const conversionKey = enquiryNumber;
 
       if (recordedConversions.current.has(conversionKey)) {
@@ -597,10 +601,22 @@ export default function MarketingConsent({
         });
       }
 
-      const googlePayload = googleAdsLeadPayload({ settings, consent, enquiryNumber, pageUrl: window.location.href, referrer: document.referrer });
-      if (googlePayload && window.gtag) window.gtag("event", "conversion", googlePayload);
+      // Consent can be withdrawn in another tab while the save is in flight.
+      const marketingAllowed = consent?.marketing === true && readStoredConsent()?.marketing === true;
+      const googlePayload = googleAdsLeadPayload({
+        settings, consent: { ...consent, marketing: marketingAllowed }, enquiryNumber,
+        pageUrl: window.location.href, referrer: document.referrer,
+      });
+      if (googlePayload && window.gtag && (!consent?.marketing || marketingAllowed)) {
+        try {
+          sendAdmissionMeasurement(window.gtag, googlePayload, receipt,
+            marketingAllowed && !settings.googleTagManagerId);
+        } catch {
+          // The enquiry is already saved. Never retry a form because a tag failed.
+        }
+      }
 
-      if (consent?.marketing && metaAvailable && window.fbq) {
+      if (marketingAllowed && metaAvailable && window.fbq) {
         window.fbq(
           "track",
           "Lead",
@@ -691,7 +707,8 @@ export default function MarketingConsent({
               id="cookie-banner-title"
               className="mr-auto min-w-0 text-xs font-bold leading-tight text-[#4D4052]"
             >
-              {advancedGoogleAds ? "Optional cookies are your choice. Limited Google measurement also runs without cookies." : "We use cookies to improve your experience."}{" "}
+              {googleAdsAvailable ? "Accept to allow ad matching with your hashed mobile number." : "We use cookies to improve your experience."}{" "}
+              {advancedGoogleAds && "Limited measurement runs without cookies. "}
               <Link
                 href="/privacy-policy"
                 className="font-black text-[#5B2A86] underline"
@@ -722,7 +739,7 @@ export default function MarketingConsent({
               id="cookie-banner-description"
               className="mr-auto min-w-0 text-sm font-semibold leading-5 text-[#716576]"
             >
-              We use {serviceSummary} to improve your experience and measure admission enquiries. {advancedGoogleAds ? "If you decline optional cookies, Google receives limited cookieless measurement with consent marked denied." : ""}{" "}
+              We use {serviceSummary} to measure admission enquiries. {googleAdsAvailable && "With your permission, Google can match your enquiry to an ad using your hashed mobile number. "}{advancedGoogleAds ? "If you decline, limited measurement runs without cookies or contact details." : ""}{" "}
               <Link
                 href="/privacy-policy"
                 className="font-black text-[#5B2A86] hover:underline"
@@ -829,7 +846,7 @@ export default function MarketingConsent({
                 <ToggleChoice
                   checked={draftMarketing}
                   label="Advertising measurement"
-                  description={advancedGoogleAds ? "Allows advertising cookies and fuller measurement. When off, limited Google measurement still runs without advertising cookies or contact details." : "Measures whether Google, Facebook or Instagram advertising leads to an enquiry."}
+                  description={googleAdsAvailable ? "Allows advertising cookies and lets Google match your enquiry to an ad using a hashed version of your mobile number." + (advancedGoogleAds ? " When off, limited Google measurement runs without advertising cookies or contact details." : "") : "Measures whether Facebook or Instagram advertising leads to an enquiry."}
                   icon={<Megaphone aria-hidden="true" size={19} />}
                   onChange={setDraftMarketing}
                 />

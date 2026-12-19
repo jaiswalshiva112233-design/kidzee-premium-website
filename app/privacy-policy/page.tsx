@@ -414,6 +414,13 @@ export default async function PrivacyPage() {
                     </p>
 
                     <p className="mt-4 text-base leading-8 text-slate-600">
+                      If you allow advertising measurement, we may send Google a
+                      hashed version of the parent or guardian’s mobile number
+                      after we save an enquiry. Google can use it to match the
+                      enquiry to an ad. This matching step uses only the adult’s
+                      number. You can still enquire if you decline.
+                    </p>
+                    <p className="mt-4 text-base leading-8 text-slate-600">
                       When limited Google advertising measurement is enabled, Google may receive
                       cookieless consent and enquiry-conversion signals even if you decline
                       optional cookies. Your consent remains marked denied. These enquiry

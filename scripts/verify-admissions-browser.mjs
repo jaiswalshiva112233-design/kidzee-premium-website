@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { verifyAdmissionsMessageVariants } from "./verify-admissions-message-variants.mjs";
 import { verifyWebsiteSession } from "./verify-website-session-browser.mjs";
 import { verifyParentReviews } from "./verify-parent-reviews-browser.mjs";
+import { verifyAdMeasurement } from "./verify-ad-measurement.mjs";
 const { chromium } = await import(process.env.ADMISSIONS_PLAYWRIGHT_MODULE || "playwright");
 
 const origin = "http://127.0.0.1:3100";
@@ -63,6 +64,7 @@ try {
   }
   assert.ok(ready, "Next.js did not start: " + logs.slice(-5000));
   browser = await chromium.launch();
+  await verifyAdMeasurement(browser, origin, results);
   // The website admissions page has its own navigation and full form.
   // Campaign-only assertions stay here; its complete replacement coverage is below.
   const routes = ["/landing/" + slug];
@@ -270,6 +272,8 @@ try {
     const retryBody = await retry.json();
     assert.equal(retry.status(), 200, JSON.stringify(retryBody));
     assert.equal(retryBody.enquiryNumber, body.enquiryNumber, "Retry must preserve enquiry identity");
+    assert.equal(retryBody.canMeasure, false);
+    assert.equal(retryBody.parentPhoneDigest, undefined);
     const count = await pool.query('SELECT COUNT(*)::int AS count FROM "WebsiteLeadSubmission" WHERE "submissionId"=$1', [submittedBody.submissionId]);
     assert.equal(count.rows[0].count, 1, "Retry must not create another lead submission");
     results.push({ route, validation: "pass", centreos: "pass", attribution: "pass", retryDeduplication: "pass" });

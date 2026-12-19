@@ -19,6 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import { collectPersistentAttribution } from "@/lib/marketing/clientAttribution";
+import { dispatchSavedEnquiry } from "@/lib/marketing/admissionMeasurement";
 import styles from "./AdmissionForm.module.css";
 
 type AdmissionFormData = {
@@ -39,6 +40,8 @@ type FormFieldName =
 type FormErrors = Partial<Record<FormFieldName, string>>;
 
 type SubmissionResult = {
+  canMeasure?: boolean;
+  parentPhoneDigest?: string;
   success?: boolean;
   enquiryNumber?: string;
   submissionId?: string;
@@ -354,7 +357,7 @@ export default function AdmissionForm({
         whatsappNumber,
       );
 
-      window.dispatchEvent(
+      dispatchSavedEnquiry(
         new CustomEvent("kidzee:website-event", {
           detail: {
             eventType: "FORM_SUBMITTED",
@@ -368,6 +371,7 @@ export default function AdmissionForm({
               result.submissionId || submissionId.current,
           },
         }),
+        result,
       );
 
       if (openWhatsAppAfterSave) {
@@ -377,7 +381,7 @@ export default function AdmissionForm({
               eventType: "WHATSAPP_CLICK",
               eventName: "admissions_enquiry_whatsapp_opened",
               targetText: "Saved admission enquiry",
-              targetUrl: whatsappUrl,
+              targetUrl: whatsappUrl.split("?")[0],
               enquiryNumber: savedEnquiryNumber,
             },
           }),
@@ -457,7 +461,7 @@ export default function AdmissionForm({
                   eventType: "WHATSAPP_CLICK",
                   eventName: "admissions_enquiry_whatsapp_continue",
                   targetText: "Saved admission enquiry",
-                  targetUrl: createWhatsAppLink(formData, enquiryNumber, whatsappNumber),
+                  targetUrl: "https://wa.me/" + whatsappNumber,
                   enquiryNumber,
                 },
               }));
